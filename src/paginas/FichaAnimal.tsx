@@ -182,9 +182,12 @@ export function FichaAnimal() {
 
   return (
     <PaginaBase>
-      <Cabecalho titulo={identificacaoAtual ? `Animal ${identificacaoAtual.numero}` : 'Animal'} />
+      <Cabecalho
+        titulo={identificacaoAtual ? `Animal ${identificacaoAtual.numero}` : 'Animal'}
+        mostrarVoltar
+      />
 
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
         <Cartao>
           <p className="text-2xl font-bold text-marrom-escuro">{identificacaoAtual?.numero ?? '—'}</p>
           {identificacoesAnteriores.length > 0 && (
@@ -244,7 +247,7 @@ export function FichaAnimal() {
         )}
 
         {crias.length > 0 && (
-          <Cartao>
+          <Cartao className="lg:col-span-2">
             <p className="mb-2 text-lg font-semibold">Crias</p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[420px] text-left text-base">
@@ -370,21 +373,17 @@ export function FichaAnimal() {
           </Cartao>
         )}
 
-        <Cartao>
+        <Cartao className="lg:col-span-2">
           <CampoTexto
             rotulo="Observações"
             valor={observacoes}
             aoAlterar={setObservacoes}
             placeholder="Opcional"
           />
-          <Botao variante="secundario" className="mt-3" onClick={aoSalvarObservacoes}>
+          <Botao variante="secundario" largura="auto" className="mt-3" onClick={aoSalvarObservacoes}>
             Salvar observações
           </Botao>
         </Cartao>
-
-        <Botao variante="neutro" onClick={() => navigate('/')}>
-          Voltar para a tela inicial
-        </Botao>
       </div>
     </PaginaBase>
   )

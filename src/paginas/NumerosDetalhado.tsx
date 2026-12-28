@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { PaginaBase } from '../componentes/PaginaBase'
+import { AbasSecao } from '../componentes/AbasSecao'
 import { Cartao } from '../componentes/Cartao'
 import { CartaoIndicador } from '../componentes/CartaoIndicador'
 import {
@@ -19,6 +20,7 @@ import {
   type DesempenhoMatriz,
 } from '../repositorio/indicadores'
 import { formatarMesesEDias } from '../utilitarios/datas'
+import { ABAS_NUMEROS } from '../utilitarios/navegacao'
 
 const CORES = {
   marrom: '#4A2E1A',
@@ -51,7 +53,8 @@ export function NumerosDetalhado() {
   if (!dados) {
     return (
       <PaginaBase>
-        <Cabecalho titulo="Mais números" />
+        <Cabecalho titulo="Os números" />
+        <AbasSecao abas={ABAS_NUMEROS} />
         <p className="text-lg text-texto-suave">Carregando…</p>
       </PaginaBase>
     )
@@ -74,10 +77,10 @@ export function NumerosDetalhado() {
 
   return (
     <PaginaBase>
-      <Cabecalho titulo="Mais números" />
+      <Cabecalho titulo="Os números" />
+      <AbasSecao abas={ABAS_NUMEROS} />
       <p className="mb-6 text-lg text-texto-suave">
-        Visão mais completa, com gráficos e listas inteiras. O painel simples continua em "Ver os
-        números", na tela inicial.
+        Gráficos e rankings completos do rebanho.
       </p>
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">

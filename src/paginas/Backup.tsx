@@ -1,14 +1,20 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { PaginaBase } from '../componentes/PaginaBase'
 import { Botao } from '../componentes/Botao'
 import { Cartao } from '../componentes/Cartao'
-import { gerarBackupCompleto, restaurarBackupCompleto, gerarCsvsExportacao } from '../repositorio/backup'
+import {
+  gerarBackupCompleto,
+  restaurarBackupCompleto,
+  gerarCsvsExportacao,
+} from '../repositorio/backup'
 import { baixarArquivo, lerArquivoComoTexto } from '../utilitarios/arquivo'
 import { useConfirmacao } from '../componentes/ConfirmacaoContexto'
 
 export function Backup() {
+  const navigate = useNavigate()
   const { mostrar } = useConfirmacao()
   const inputRef = useRef<HTMLInputElement>(null)
   const [confirmandoRestauracao, setConfirmandoRestauracao] = useState<File | null>(null)
@@ -20,8 +26,9 @@ export function Backup() {
     const conteudo = await gerarBackupCompleto()
     const nomeArquivo = `controle-de-cria-backup-${format(new Date(), 'yyyy-MM-dd')}.json`
     baixarArquivo(nomeArquivo, conteudo, 'application/json')
+    window.dispatchEvent(new Event('controle-de-cria:dados-alterados'))
     setProcessando(false)
-    mostrar('Backup salvo no aparelho.')
+    mostrar('Cópia de segurança salva no computador.')
   }
 
   async function aoExportarCsv() {
@@ -33,7 +40,7 @@ export function Backup() {
     baixarArquivo(`vendas-${dataHoje}.csv`, csvs.vendas, 'text/csv')
     baixarArquivo(`mortes-${dataHoje}.csv`, csvs.mortes, 'text/csv')
     setProcessando(false)
-    mostrar('Planilhas CSV salvas no aparelho.')
+    mostrar('Planilhas CSV salvas no computador.')
   }
 
   function aoEscolherArquivo(e: ChangeEvent<HTMLInputElement>) {
@@ -48,10 +55,11 @@ export function Backup() {
     try {
       const texto = await lerArquivoComoTexto(confirmandoRestauracao)
       await restaurarBackupCompleto(texto)
-      mostrar('Dados restaurados a partir do backup.')
+      window.dispatchEvent(new Event('controle-de-cria:dados-alterados'))
+      mostrar('Dados restaurados a partir da cópia escolhida.')
       setConfirmandoRestauracao(null)
     } catch {
-      setErro('Não consegui ler esse arquivo como backup do Controle de Cria.')
+      setErro('Não consegui ler esse arquivo como cópia de segurança do Controle de Cria.')
     }
     setProcessando(false)
     if (inputRef.current) inputRef.current.value = ''
@@ -59,11 +67,16 @@ export function Backup() {
 
   return (
     <PaginaBase>
-      <Cabecalho titulo="Backup" />
-      <div className="flex flex-col gap-5">
+      <Cabecalho
+        titulo="Cópia de segurança e dados"
+        subtitulo="Guarde cópias dos dados no computador ou restaure um arquivo salvo."
+      />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <Cartao>
-          <p className="mb-3 text-lg">
-            Guarde uma cópia de tudo para não perder nada se o celular quebrar ou for trocado.
+          <p className="mb-2 text-xl font-bold text-marrom-escuro">Salvar cópia completa</p>
+          <p className="mb-4 text-base text-texto-suave">
+            Guarde uma cópia de tudo em arquivo no computador, pen drive ou pasta do Google Drive /
+            OneDrive para não perder nada se o computador estragar ou for trocado.
           </p>
           <Botao onClick={aoExportarBackup} disabled={processando}>
             Salvar cópia completa
@@ -71,15 +84,10 @@ export function Backup() {
         </Cartao>
 
         <Cartao>
-          <p className="mb-3 text-lg">Planilhas separadas, para abrir no computador.</p>
-          <Botao variante="secundario" onClick={aoExportarCsv} disabled={processando}>
-            Exportar planilhas (CSV)
-          </Botao>
-        </Cartao>
-
-        <Cartao>
-          <p className="mb-3 text-lg">
-            Restaurar substitui todos os dados do aparelho pelos dados do arquivo escolhido.
+          <p className="mb-2 text-xl font-bold text-marrom-escuro">Restaurar de uma cópia</p>
+          <p className="mb-4 text-base text-texto-suave">
+            Substitui todos os dados salvos neste computador pelos dados do arquivo de cópia que
+            você escolher.
           </p>
           <input
             ref={inputRef}
@@ -88,23 +96,33 @@ export function Backup() {
             onChange={aoEscolherArquivo}
             className="hidden"
           />
-          <Botao variante="secundario" onClick={() => inputRef.current?.click()}>
-            Escolher arquivo do backup
+          <Botao
+            variante="secundario"
+            onClick={() => inputRef.current?.click()}
+            disabled={processando}
+          >
+            Escolher arquivo de cópia
           </Botao>
           {erro && <p className="mt-2 text-base text-atencao">{erro}</p>}
         </Cartao>
 
         {confirmandoRestauracao && (
-          <Cartao className="border-atencao bg-atencao-claro">
+          <Cartao className="border-atencao bg-atencao-claro lg:col-span-2">
             <p className="mb-3 text-lg text-atencao">
-              Isso vai apagar os dados atuais do aparelho e colocar no lugar os dados do arquivo "
-              {confirmandoRestauracao.name}". Tem certeza?
+              Isso vai apagar os dados atuais deste computador e colocar no lugar os dados do
+              arquivo "{confirmandoRestauracao.name}". Tem certeza?
             </p>
-            <div className="flex gap-3">
-              <Botao variante="atencao" onClick={confirmarRestauracao} disabled={processando}>
+            <div className="flex flex-wrap gap-3">
+              <Botao
+                largura="auto"
+                variante="atencao"
+                onClick={confirmarRestauracao}
+                disabled={processando}
+              >
                 Sim, restaurar
               </Botao>
               <Botao
+                largura="auto"
                 variante="secundario"
                 onClick={() => {
                   setConfirmandoRestauracao(null)
@@ -116,6 +134,32 @@ export function Backup() {
             </div>
           </Cartao>
         )}
+
+        <Cartao>
+          <p className="mb-2 text-xl font-bold text-marrom-escuro">Planilhas para Excel</p>
+          <p className="mb-4 text-base text-texto-suave">
+            Baixa arquivos separados (animais, pesagens, vendas e mortes) para abrir em planilha
+            quando quiser conferir ou imprimir.
+          </p>
+          <Botao variante="secundario" onClick={aoExportarCsv} disabled={processando}>
+            Exportar planilhas (CSV)
+          </Botao>
+        </Cartao>
+
+        <Cartao>
+          <p className="mb-2 text-xl font-bold text-marrom-escuro">Ferramentas iniciais</p>
+          <p className="mb-4 text-base text-texto-suave">
+            Atalhos para passar o histórico da planilha antiga ou trazer despesas em lote.
+          </p>
+          <div className="flex flex-col gap-3">
+            <Botao variante="neutro" onClick={() => navigate('/cadastro-inicial')}>
+              Abrir cadastro inicial
+            </Botao>
+            <Botao variante="neutro" onClick={() => navigate('/financeiro/importar')}>
+              Trazer despesas de planilha
+            </Botao>
+          </div>
+        </Cartao>
       </div>
     </PaginaBase>
   )

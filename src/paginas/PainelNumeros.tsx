@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { PaginaBase } from '../componentes/PaginaBase'
+import { AbasSecao } from '../componentes/AbasSecao'
 import { Cartao } from '../componentes/Cartao'
 import { CartaoIndicador } from '../componentes/CartaoIndicador'
-import { Botao } from '../componentes/Botao'
 import { obterIndicadoresReprodutivos, type IndicadoresReprodutivos } from '../repositorio/indicadores'
 import { formatarMesesEDias } from '../utilitarios/datas'
 import { formatarIdadeEmMeses } from '../dominio/idade'
+import { ABAS_NUMEROS } from '../utilitarios/navegacao'
 
 export function PainelNumeros() {
   const navigate = useNavigate()
@@ -22,6 +23,7 @@ export function PainelNumeros() {
     return (
       <PaginaBase>
         <Cabecalho titulo="Os números" />
+        <AbasSecao abas={ABAS_NUMEROS} />
         <p className="text-lg text-texto-suave">Carregando…</p>
       </PaginaBase>
     )
@@ -32,6 +34,7 @@ export function PainelNumeros() {
   return (
     <PaginaBase>
       <Cabecalho titulo="Os números" />
+      <AbasSecao abas={ABAS_NUMEROS} />
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
         <CartaoIndicador
@@ -169,15 +172,6 @@ export function PainelNumeros() {
           </ul>
         </Cartao>
 
-        <div className="flex flex-col gap-4 lg:col-span-2">
-          <Botao variante="secundario" onClick={() => navigate('/descarte')}>
-            Ver lista de descarte sugerida
-          </Botao>
-
-          <Botao variante="neutro" onClick={() => navigate('/numeros/detalhado')}>
-            Ver mais números
-          </Botao>
-        </div>
       </div>
     </PaginaBase>
   )

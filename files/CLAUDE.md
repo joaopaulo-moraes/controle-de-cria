@@ -38,15 +38,19 @@ flexibilizadas sem eu pedir explicitamente.
 - Modo claro apenas. Sem menu escondido, sem gaveta lateral, sem gesto que
   precise ser descoberto.
 
-### Tela de computador (além do celular)
+### Programa de computador (Windows 10 + Tauri)
 
-O celular continua sendo o uso principal no curral, mas parte dos
-lançamentos e a consulta dos números também acontece num computador. A tela
-inicial (`TelaInicial.tsx`) fica exatamente como é no celular — não usa o
-container responsivo. Todo o resto (`PaginaBase`) alarga em telas grandes
-(`lg:`), sem mudar nada no celular.
+O uso principal passou a ser sentado no computador (Windows 10), passando as
+anotações do caderno para um programa instalável via **Tauri** com os dados
+salvos localmente e cópia de segurança em arquivo (inclusive pasta do Google
+Drive / OneDrive quando existir). A navegação usa um **menu lateral fixo
+sempre visível** (`EstruturaDesktop.tsx`), com rótulos escritos por extenso
+(nunca menu escondido ou ícone sozinho), e as seções com mais de uma tela
+(*Os números* e *Despesas e custos*) usam abas grandes no topo. Em janelas
+estreitas, os itens do menu ficam visíveis numa barra superior que quebra de
+linha.
 
-Nas telas de números (painel simples e "mais números"), em tela larga os
+Nas telas de números (painel simples e "gráficos e rankings"), em tela larga os
 cartões viram uma grade de 2 colunas em vez de empilhados — e essa grade
 **tem que agrupar números que se relacionam**, lado a lado ou em sequência:
 o número agregado do rebanho (ex.: intervalo médio entre partos) perto do

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { PaginaBase } from '../componentes/PaginaBase'
+import { AbasSecao } from '../componentes/AbasSecao'
 import { CampoTexto } from '../componentes/CampoTexto'
 import { CampoNumero } from '../componentes/CampoNumero'
 import { CampoData } from '../componentes/CampoData'
@@ -15,6 +16,7 @@ import {
   ROTULO_CATEGORIA_DESPESA,
   ROTULO_COMPORTAMENTO_DESPESA,
 } from '../utilitarios/despesas'
+import { ABAS_FINANCEIRO } from '../utilitarios/navegacao'
 import type { CategoriaDespesa, ComportamentoDespesa, ItemDespesa } from '../db'
 
 const PRAZO_DILUICAO_PADRAO = 5
@@ -71,7 +73,8 @@ export function LancarDespesa() {
 
   return (
     <PaginaBase>
-      <Cabecalho titulo="Lançar despesa" />
+      <Cabecalho titulo="Despesas e custos" />
+      <AbasSecao abas={ABAS_FINANCEIRO} />
       <div className="flex flex-col gap-5">
         <div>
           <CampoTexto rotulo="Nome da despesa" valor={nome} aoAlterar={aoDigitarNome} obrigatorio autoFoco />

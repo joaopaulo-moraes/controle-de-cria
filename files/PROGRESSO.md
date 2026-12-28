@@ -411,3 +411,67 @@ tela (formulários, ficha do animal, números) agora aproveita telas largas:
    confira que não fica mais uma coluna estreita no meio de uma tela vazia.
 4. No celular (ou estreitando a janela do navegador), confira que nada
    mudou — tudo continua empilhado como antes.
+
+## Reestruturação para programa de computador (Windows 10 + Tauri)
+
+### Etapa 1 — Estrutura visual e navegação de computador
+- [x] Concluída em 2026-12-28 (pronta para teste antes da Etapa 2)
+
+#### O que foi feito
+- **Moldura desktop com menu lateral fixo** (`EstruturaDesktop.tsx`): sempre
+  visível à esquerda com logo da fazenda e botões grandes com ícone + rótulo
+  por extenso (*Início*, *Rebanho*, grupo *Lançar do caderno*, grupo
+  *Acompanhamento* e *Cópia de segurança* no rodapé, com aviso discreto quando
+  passam 15 dias sem backup). Em janelas estreitas, a navegação aparece numa
+  barra superior que quebra linha (sem menu escondido).
+- **Novo painel inicial (`TelaInicial.tsx`)**: busca rápida no topo com botão
+  *Cadastrar animal*, 4 cartões clicáveis com o resumo do rebanho (*Vacas
+  ativas*, *Novilhas ativas*, *Bezerros machos* e *Bezerras*), boas-vindas com
+  atalhos quando o banco ainda está vazio, grade de *Ações rápidas* e lista de
+  *Últimos lançamentos* com botão *Desfazer* em destaque.
+- **Nova tela de Rebanho (`/rebanho`)**: tabela pesquisável por número atual
+  ou antigo (tatuagem anterior), filtros com contagem (*Ativos*, *Vacas*,
+  *Novilhas*, *Bezerros*, *Bezerras*, *Touros* quando houver, *Vendidos e
+  saídas*) e ordenação por número natural, mais novos ou maior peso. Novo
+  módulo de domínio puro (`src/dominio/rebanho.ts`) coberto por testes.
+- **Seções organizadas em abas** (`AbasSecao.tsx` + `src/utilitarios/navegacao.ts`):
+  - *Os números*: abas **Resumo**, **Gráficos e rankings** e **Lista de descarte**
+    (agora em tabela limpa com linha clicável).
+  - *Despesas e custos*: abas **Números do dinheiro** (grade de 2 colunas),
+    **Lançar despesa**, **Classificação de itens** e **Trazer de planilha** (com
+    botão estilizado *Escolher arquivo CSV*).
+- **Ficha do animal, Cópia de segurança e Cadastro inicial** adaptados para a
+  área larga do computador, com cabeçalho limpo, botão *← Voltar* onde faz
+  sentido e textos voltados para uso no PC (incluindo atalhos para o cadastro
+  inicial e planilha de despesas dentro de *Cópia de segurança*).
+- **100% da lógica de negócio e rotas existentes preservados**; nenhuma
+  dependência nova foi adicionada nesta etapa.
+
+#### Como testar
+1. Abrir o endereço de preview e conferir o **menu lateral fixo** à esquerda em
+   tela de computador (Início, Rebanho, Lançar do caderno, Acompanhamento e
+   Cópia de segurança no rodapé).
+2. Na tela **Início**, clicar nos cartões de resumo (devem abrir `/rebanho` já
+   no filtro correspondente) e conferir os cartões *Ações rápidas* e *Últimos
+   lançamentos*.
+3. Cadastrar 2 ou 3 animais (ou lançar um nascimento e uma pesagem), voltar ao
+   **Início** e confirmar que eles aparecem no resumo e em *Últimos lançamentos*,
+   e testar o botão *Desfazer*.
+4. Em **Rebanho**, testar os botões de filtro, a busca por número atual e por
+   tatuagem antiga, a ordenação (*Número*, *Mais novos*, *Maior peso*) e clicar
+   numa linha para abrir a ficha do animal.
+5. Navegar pelas abas de **Os números** (*Resumo*, *Gráficos e rankings*,
+   *Lista de descarte*) e de **Despesas e custos** (*Números do dinheiro*,
+   *Lançar despesa*, *Classificação de itens*, *Trazer de planilha*).
+6. Abrir **Cópia de segurança** e conferir os 4 cartões (salvar cópia completa,
+   restaurar, planilhas CSV e ferramentas iniciais).
+7. Estreitar a janela do navegador e conferir que os botões de navegação
+   continuam visíveis numa barra superior, sem menu escondido.
+
+#### Próximas etapas planejadas
+- **Etapa 2**: fluxo "do caderno para o computador" (lançamento em sequência
+  pelo teclado mantendo a data, histórico da sessão, consulta/edição de
+  despesas lançadas e backup incluindo despesas e itens).
+- **Etapa 3**: empacotamento em programa instalável **Windows 10** com
+  **Tauri**, dados gravados em arquivo local no disco e cópia automática
+  silenciosa (podendo apontar para Google Drive ou OneDrive).

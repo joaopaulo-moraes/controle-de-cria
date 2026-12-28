@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { buscarPorNumero } from '../repositorio'
 import type { ResultadoBusca } from '../dominio/identificacao'
 
-export function BuscaInicial() {
+export function BuscaInicial({ className = 'mb-6' }: { className?: string }) {
   const navigate = useNavigate()
   const [termo, setTermo] = useState('')
   const [resultados, setResultados] = useState<ResultadoBusca[]>([])
@@ -22,24 +22,24 @@ export function BuscaInicial() {
   }
 
   return (
-    <div className="mb-6">
+    <div className={className}>
       <input
         type="text"
         inputMode="numeric"
         value={termo}
         onChange={(e) => aoDigitar(e.target.value)}
-        placeholder="Buscar animal pelo número"
+        placeholder="Buscar pelo número (atual ou antigo)"
         className="min-h-14 w-full rounded-xl border-2 border-borda bg-white px-4 text-xl text-texto focus:border-verde focus:outline-none"
       />
 
       {resultados.length > 0 && (
-        <ul className="mt-2 divide-y divide-borda overflow-hidden rounded-xl border border-borda bg-white">
+        <ul className="mt-2 divide-y divide-borda overflow-hidden rounded-xl border border-borda bg-white shadow-sm">
           {resultados.map((r) => (
             <li key={r.animal.id}>
               <button
                 type="button"
                 onClick={() => navigate(`/animais/${r.animal.id}`)}
-                className="w-full px-4 py-3 text-left text-lg hover:bg-verde-claro"
+                className="w-full cursor-pointer px-4 py-3 text-left text-lg hover:bg-verde-claro"
               >
                 <span className="font-semibold">{r.identificacaoCorrespondente.numero}</span>
                 {r.animal.categoria && <span className="text-texto-suave"> · {r.animal.categoria}</span>}
@@ -53,12 +53,12 @@ export function BuscaInicial() {
       )}
 
       {jaBuscou && resultados.length === 0 && (
-        <div className="mt-2 rounded-xl border border-borda bg-white p-4">
+        <div className="mt-2 rounded-xl border border-borda bg-white p-4 shadow-sm">
           <p className="text-lg text-texto-suave">Nenhum animal com o número "{termo.trim()}".</p>
           <button
             type="button"
             onClick={() => navigate(`/animais/novo?numero=${encodeURIComponent(termo.trim())}`)}
-            className="mt-3 text-lg font-semibold text-verde underline"
+            className="mt-3 cursor-pointer text-lg font-semibold text-verde underline"
           >
             Cadastrar animal {termo.trim()}
           </button>

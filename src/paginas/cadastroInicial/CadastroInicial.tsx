@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { BlocoMatriz } from './BlocoMatriz'
 import { BlocoNovaMatriz } from './BlocoNovaMatriz'
+import { Cabecalho } from '../../componentes/Cabecalho'
+import { PaginaBase } from '../../componentes/PaginaBase'
 import {
   cadastroInicialEstaEncerrado,
   encerrarCadastroInicial,
@@ -11,25 +12,10 @@ import {
   mapaNumerosAtuais,
 } from '../../repositorio/cadastroInicial'
 import type { AnimalComId } from '../../dominio/identificacao'
-import { MarcaDaguaLogo } from '../../componentes/MarcaDaguaLogo'
 
 interface MatrizComCrias {
   matriz: AnimalComId & { numero: string }
   crias: (AnimalComId & { numero?: string })[]
-}
-
-function BotaoVoltar() {
-  const navigate = useNavigate()
-  return (
-    <button
-      type="button"
-      onClick={() => navigate('/')}
-      aria-label="Voltar para a tela inicial"
-      className="mb-4 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-borda bg-white text-2xl"
-    >
-      ←
-    </button>
-  )
 }
 
 export function CadastroInicial() {
@@ -73,23 +59,21 @@ export function CadastroInicial() {
 
   if (carregando) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-6">
-        <BotaoVoltar />
+      <PaginaBase>
+        <Cabecalho titulo="Cadastro inicial" mostrarVoltar />
         <p className="text-lg text-texto-suave">Carregando…</p>
-      </div>
+      </PaginaBase>
     )
   }
 
   if (encerrado) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-6">
-        <MarcaDaguaLogo />
-        <BotaoVoltar />
-        <h1 className="mb-2 text-2xl font-bold text-texto">Cadastro inicial</h1>
+      <PaginaBase>
+        <Cabecalho titulo="Cadastro inicial" mostrarVoltar />
         <p className="mb-6 text-lg text-texto-suave">
           Essa área foi encerrada. Os registros de {blocos.length}{' '}
           {blocos.length === 1 ? 'matriz' : 'matrizes'} e {totalCrias}{' '}
-          {totalCrias === 1 ? 'cria' : 'crias'} continuam guardados normalmente no aplicativo.
+          {totalCrias === 1 ? 'cria' : 'crias'} continuam guardados normalmente no programa.
         </p>
         <button
           type="button"
@@ -97,21 +81,22 @@ export function CadastroInicial() {
             await reabrirCadastroInicial()
             carregar()
           }}
-          className="rounded-2xl border-2 border-verde bg-white px-6 py-3 text-lg font-semibold text-verde"
+          className="cursor-pointer rounded-2xl border-2 border-verde bg-white px-6 py-3 text-lg font-semibold text-verde hover:bg-verde-claro"
         >
           Reabrir cadastro inicial
         </button>
-      </div>
+      </PaginaBase>
     )
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 pb-24">
-      <MarcaDaguaLogo />
-      <BotaoVoltar />
-      <h1 className="mb-1 text-2xl font-bold text-texto">Cadastro inicial</h1>
-      <p className="mb-6 text-lg text-texto-suave">
-        Lance aqui as matrizes e as crias que elas já tiveram, olhando a planilha antiga do lado.
+    <PaginaBase>
+      <Cabecalho
+        titulo="Cadastro inicial"
+        subtitulo="Lance as matrizes e as crias que elas já tiveram, olhando a planilha antiga do lado."
+        mostrarVoltar
+      />
+      <p className="mb-4 text-lg text-texto-suave">
         Cada campo salva sozinho. Tab passa para o próximo campo, Enter cria a próxima linha de
         cria.
       </p>
@@ -142,10 +127,10 @@ export function CadastroInicial() {
           await encerrarCadastroInicial()
           carregar()
         }}
-        className="mt-8 text-base text-texto-suave underline"
+        className="mt-8 cursor-pointer text-base text-texto-suave underline"
       >
         Encerrar cadastro inicial
       </button>
-    </div>
+    </PaginaBase>
   )
 }

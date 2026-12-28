@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import Papa from 'papaparse'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { PaginaBase } from '../componentes/PaginaBase'
+import { AbasSecao } from '../componentes/AbasSecao'
 import { Cartao } from '../componentes/Cartao'
 import { Botao } from '../componentes/Botao'
 import { importarDespesasEmMassa, type LinhaImportacaoDespesa } from '../repositorio/financeiro'
 import { CATEGORIAS_DESPESA, COMPORTAMENTOS_DESPESA, formatarReais } from '../utilitarios/despesas'
+import { ABAS_FINANCEIRO } from '../utilitarios/navegacao'
 import type { CategoriaDespesa, ComportamentoDespesa } from '../db'
 
 interface LinhaCsv {
@@ -91,11 +93,12 @@ export function ImportarDespesas() {
 
   return (
     <PaginaBase>
-      <Cabecalho titulo="Importar despesas" />
+      <Cabecalho titulo="Despesas e custos" />
+      <AbasSecao abas={ABAS_FINANCEIRO} />
       <div className="flex flex-col gap-5">
         <Cartao>
-          <p className="mb-3 text-lg">
-            Importa várias despesas de uma vez, a partir de uma planilha em CSV com as colunas:{' '}
+          <p className="mb-4 text-lg">
+            Traz várias despesas de uma vez a partir de uma planilha em CSV com as colunas:{' '}
             <b>nome, categoria, comportamento, data, valor</b>.
           </p>
           <input
@@ -103,8 +106,15 @@ export function ImportarDespesas() {
             type="file"
             accept=".csv,text/csv"
             onChange={aoEscolherArquivo}
-            className="text-lg"
+            className="hidden"
           />
+          <Botao
+            variante="secundario"
+            largura="auto"
+            onClick={() => inputRef.current?.click()}
+          >
+            Escolher arquivo CSV
+          </Botao>
         </Cartao>
 
         {nomeArquivo && linhasValidas.length > 0 && (

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { PaginaBase } from '../componentes/PaginaBase'
+import { AbasSecao } from '../componentes/AbasSecao'
 import { Cartao } from '../componentes/Cartao'
-import { Botao } from '../componentes/Botao'
 import { AjudaComportamentoDespesa } from '../componentes/AjudaComportamentoDespesa'
 import {
   atualizarItemDespesa,
@@ -16,10 +15,10 @@ import {
   ROTULO_CATEGORIA_DESPESA,
   ROTULO_COMPORTAMENTO_DESPESA,
 } from '../utilitarios/despesas'
+import { ABAS_FINANCEIRO } from '../utilitarios/navegacao'
 import type { ItemDespesa } from '../db'
 
 export function ItensDespesa() {
-  const navigate = useNavigate()
   const [itens, setItens] = useState<ItemDespesa[] | null>(null)
 
   async function carregar() {
@@ -47,7 +46,8 @@ export function ItensDespesa() {
 
   return (
     <PaginaBase>
-      <Cabecalho titulo="Classificação de despesas" />
+      <Cabecalho titulo="Despesas e custos" />
+      <AbasSecao abas={ABAS_FINANCEIRO} />
       <p className="mb-6 text-lg text-texto-suave">
         Cada item lembra a categoria e o comportamento escolhidos da última vez. Mude aqui quando
         precisar corrigir — vale para os próximos lançamentos, não para os que já foram salvos.
@@ -117,14 +117,6 @@ export function ItensDespesa() {
           </Cartao>
         ))}
       </div>
-
-      <Botao
-        variante="neutro"
-        className="mt-6"
-        onClick={() => navigate('/financeiro/importar')}
-      >
-        Importar despesas de uma planilha
-      </Botao>
     </PaginaBase>
   )
 }

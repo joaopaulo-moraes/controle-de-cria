@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react'
-import { MarcaDaguaLogo } from './MarcaDaguaLogo'
 
 export function PaginaBase({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-xl px-4 pb-28 pt-6 lg:max-w-5xl">
-      <MarcaDaguaLogo />
+    <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 md:px-8 md:py-8">
       {children}
     </div>
   )

@@ -4,16 +4,25 @@ import type {
   Animal,
   Categoria,
   Identificacao,
+  Pesagem,
   Situacao,
   Sexo,
+  Venda,
 } from '../db'
 import { kgParaArroba } from '../dominio/arroba'
+import { obterUltimaPesagemValida } from '../dominio/ganhoPeso'
 import { calcularIdadeEmMeses, IDADE_TRANSICAO_NOVILHA_MESES } from '../dominio/idade'
 import {
   buscarAnimaisPorNumero,
   type AnimalComId,
   type ResultadoBusca,
 } from '../dominio/identificacao'
+import {
+  contarResumoRebanho,
+  type ItemRebanho,
+  type ResumoRebanho,
+} from '../dominio/rebanho'
+import { formatarReais } from '../utilitarios/despesas'
 
 /**
  * Único módulo de acesso a dados do aplicativo. Nenhuma tela deve importar
@@ -125,6 +134,217 @@ export async function salvarConfiguracoes(dados: Partial<{
 }>) {
   const atual = await obterConfiguracoes()
   await db.configuracoes.put({ ...atual, ...dados, id: 1 })
+}
+
+function extrairNumeroAtual(lista: Identificacao[]): string {
+  const ordenada = [...lista].sort((a, b) => (a.dataInicio ?? '').localeCompare(b.dataInicio ?? ''))
+  const atual = [...ordenada].reverse().find((i) => i.ativa) ?? ordenada[ordenada.length - 1]
+  return atual?.numero.trim() ?? ''
+}
+
+export async function obterResumoRebanho(): Promise<ResumoRebanho> {
+  const animais = await db.animais.toArray()
+  return contarResumoRebanho(animais)
+}
+
+export async function listarRebanhoCompleto(hoje: Date = new Date()): Promise<ItemRebanho[]> {
+  const [animais, identificacoes, pesagens] = await Promise.all([
+    listarAnimais(),
+    db.identificacoes.toArray(),
+    db.pesagens.toArray(),
+  ])
+
+  const identificacoesPorAnimal = new Map<number, Identificacao[]>()
+  for (const ident of identificacoes) {
+    const lista = identificacoesPorAnimal.get(ident.animalId) ?? []
+    lista.push(ident)
+    identificacoesPorAnimal.set(ident.animalId, lista)
+  }
+
+  const pesagensPorAnimal = new Map<number, Pesagem[]>()
+  for (const pesagem of pesagens) {
+    const lista = pesagensPorAnimal.get(pesagem.animalId) ?? []
+    lista.push(pesagem)
+    pesagensPorAnimal.set(pesagem.animalId, lista)
+  }
+
+  const criasPorMae = new Map<number, number>()
+  for (const animal of animais) {
+    if (animal.maeId == null) continue
+    criasPorMae.set(animal.maeId, (criasPorMae.get(animal.maeId) ?? 0) + 1)
+  }
+
+  return animais.map((animal) => {
+    const idents = (identificacoesPorAnimal.get(animal.id) ?? []).sort((a, b) =>
+      (a.dataInicio ?? '').localeCompare(b.dataInicio ?? ''),
+    )
+    const atual = [...idents].reverse().find((i) => i.ativa) ?? idents[idents.length - 1]
+    const numero = atual?.numero.trim() ?? ''
+    const anterioresSet = new Set<string>()
+    for (const ident of idents) {
+      const limpo = ident.numero.trim()
+      if (limpo && limpo !== numero) anterioresSet.add(limpo)
+    }
+    const ultimaPesagem = obterUltimaPesagemValida(pesagensPorAnimal.get(animal.id) ?? [])
+
+    return {
+      id: animal.id,
+      numero,
+      numerosAnteriores: [...anterioresSet],
+      categoria: animal.categoria,
+      sexo: animal.sexo,
+      situacao: animal.situacao,
+      dataNascimento: animal.dataNascimento,
+      anoNascimentoAproximado: animal.anoNascimentoAproximado,
+      idadeEmMeses: calcularIdadeEmMeses(animal.dataNascimento, hoje),
+      pesoUltimaPesagemKg: ultimaPesagem?.pesoKg ?? null,
+      dataUltimaPesagem: ultimaPesagem?.data ?? null,
+      totalCrias: criasPorMae.get(animal.id) ?? 0,
+    }
+  })
+}
+
+export interface LancamentoRecente {
+  chave: string
+  tipo: 'nascimento' | 'cadastro' | 'pesagem' | 'venda' | 'morte' | 'despesa'
+  titulo: string
+  detalhe: string
+  data?: string
+  criadoEm: number
+  rota?: string
+}
+
+export async function listarUltimosLancamentos(limite = 6): Promise<LancamentoRecente[]> {
+  const [animais, identificacoes, pesagens, vendas, mortes, despesas] = await Promise.all([
+    listarAnimais(),
+    db.identificacoes.toArray(),
+    db.pesagens.toArray(),
+    db.vendas.toArray(),
+    db.mortes.toArray(),
+    db.despesas.toArray(),
+  ])
+
+  const identificacoesPorAnimal = new Map<number, Identificacao[]>()
+  for (const ident of identificacoes) {
+    const lista = identificacoesPorAnimal.get(ident.animalId) ?? []
+    lista.push(ident)
+    identificacoesPorAnimal.set(ident.animalId, lista)
+  }
+
+  const numeroDe = (animalId: number) =>
+    extrairNumeroAtual(identificacoesPorAnimal.get(animalId) ?? []) || '(sem número)'
+
+  const itens: LancamentoRecente[] = []
+
+  for (const animal of animais) {
+    if (animal.origem === 'cadastro_inicial') continue
+    const ehNascimento =
+      animal.maeId != null || animal.categoria === 'bezerro' || animal.categoria === 'bezerra'
+    const numero = numeroDe(animal.id)
+    const sexoTexto = animal.sexo === 'M' ? 'macho' : animal.sexo === 'F' ? 'fêmea' : ''
+    itens.push({
+      chave: `animal-${animal.id}`,
+      tipo: ehNascimento ? 'nascimento' : 'cadastro',
+      titulo: ehNascimento ? `Nascimento · ${numero}` : `Cadastro · ${numero}`,
+      detalhe: ehNascimento
+        ? sexoTexto
+          ? `Bezerro ${sexoTexto}`
+          : 'Cria registrada'
+        : animal.categoria
+          ? `Categoria: ${animal.categoria}`
+          : 'Animal cadastrado',
+      data: animal.dataNascimento,
+      criadoEm: animal.criadoEm,
+      rota: `/animais/${animal.id}`,
+    })
+  }
+
+  for (const pesagem of pesagens) {
+    if (
+      pesagem.observacoes === 'Pesagem de venda' ||
+      pesagem.observacoes === 'Pesagem ao nascer'
+    ) {
+      continue
+    }
+    const numero = numeroDe(pesagem.animalId)
+    itens.push({
+      chave: `pesagem-${pesagem.id ?? pesagem.criadoEm}`,
+      tipo: 'pesagem',
+      titulo: `Pesagem · ${numero}`,
+      detalhe: pesagem.pesoKg != null ? `${pesagem.pesoKg} kg` : 'Sem peso informado',
+      data: pesagem.data,
+      criadoEm: pesagem.criadoEm,
+      rota: `/animais/${pesagem.animalId}`,
+    })
+  }
+
+  const vendasPorLote = new Map<string, Venda[]>()
+  for (const venda of vendas) {
+    if (venda.loteId) {
+      const grupo = vendasPorLote.get(venda.loteId) ?? []
+      grupo.push(venda)
+      vendasPorLote.set(venda.loteId, grupo)
+      continue
+    }
+    const numero = numeroDe(venda.animalId)
+    const detalhes: string[] = []
+    if (venda.pesoKg != null) detalhes.push(`${venda.pesoKg} kg`)
+    if (venda.valorTotal != null) detalhes.push(formatarReais(venda.valorTotal))
+    itens.push({
+      chave: `venda-${venda.id ?? venda.criadoEm}`,
+      tipo: 'venda',
+      titulo: `Venda · ${numero}`,
+      detalhe: detalhes.length > 0 ? detalhes.join(' · ') : venda.comprador || 'Venda registrada',
+      data: venda.data,
+      criadoEm: venda.criadoEm,
+      rota: `/animais/${venda.animalId}`,
+    })
+  }
+
+  for (const [loteId, grupo] of vendasPorLote) {
+    const primeira = grupo[0]
+    const totalValor = grupo.reduce((soma, v) => soma + (v.valorTotal ?? 0), 0)
+    const criadoEm = Math.max(...grupo.map((v) => v.criadoEm))
+    const detalhes: string[] = []
+    if (totalValor > 0) detalhes.push(formatarReais(totalValor))
+    if (primeira.comprador) detalhes.push(primeira.comprador)
+    itens.push({
+      chave: `venda-lote-${loteId}`,
+      tipo: 'venda',
+      titulo: `Venda de ${grupo.length} animais`,
+      detalhe: detalhes.length > 0 ? detalhes.join(' · ') : 'Venda em lote',
+      data: primeira.data,
+      criadoEm,
+      rota: '/rebanho?filtro=saidas',
+    })
+  }
+
+  for (const morte of mortes) {
+    const numero = numeroDe(morte.animalId)
+    itens.push({
+      chave: `morte-${morte.id ?? morte.criadoEm}`,
+      tipo: 'morte',
+      titulo: `Morte · ${numero}`,
+      detalhe: morte.causaProvavel || 'Causa não informada',
+      data: morte.data,
+      criadoEm: morte.criadoEm,
+      rota: `/animais/${morte.animalId}`,
+    })
+  }
+
+  for (const despesa of despesas) {
+    itens.push({
+      chave: `despesa-${despesa.id ?? despesa.criadoEm}`,
+      tipo: 'despesa',
+      titulo: `Despesa · ${despesa.nome}`,
+      detalhe: despesa.valor != null ? formatarReais(despesa.valor) : 'Sem valor informado',
+      data: despesa.data,
+      criadoEm: despesa.criadoEm,
+      rota: '/financeiro/numeros',
+    })
+  }
+
+  return itens.sort((a, b) => b.criadoEm - a.criadoEm).slice(0, limite)
 }
 
 // ---------------------------------------------------------------------------

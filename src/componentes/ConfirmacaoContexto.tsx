@@ -26,6 +26,7 @@ export function ConfirmacaoProvider({ children }: { children: ReactNode }) {
 
   async function aoDesfazer() {
     await desfazerUltimoLancamento()
+    window.dispatchEvent(new Event('controle-de-cria:dados-alterados'))
     setDesfeito(true)
     window.setTimeout(() => setEstado(null), 1500)
   }
@@ -34,10 +35,14 @@ export function ConfirmacaoProvider({ children }: { children: ReactNode }) {
     <ConfirmacaoContexto.Provider value={{ mostrar }}>
       {children}
       {estado && (
-        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-2xl bg-marrom-escuro px-5 py-4 text-white shadow-lg">
+        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-2xl bg-marrom-escuro px-5 py-4 text-white shadow-lg md:left-auto md:right-6 md:mx-0 md:min-w-96">
           <span className="text-lg font-medium">{desfeito ? 'Desfeito.' : estado.mensagem}</span>
           {estado.podeDesfazer && !desfeito && (
-            <button type="button" onClick={aoDesfazer} className="shrink-0 text-lg font-bold underline">
+            <button
+              type="button"
+              onClick={aoDesfazer}
+              className="shrink-0 cursor-pointer text-lg font-bold underline"
+            >
               Desfazer
             </button>
           )}
