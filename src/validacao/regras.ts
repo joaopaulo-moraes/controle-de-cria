@@ -18,6 +18,7 @@ const CAMPOS_RECOMENDADOS: Record<TipoRegistro, { campo: string; rotulo: string 
   nascimento: [
     { campo: 'data', rotulo: 'data do nascimento' },
     { campo: 'sexo', rotulo: 'sexo' },
+    { campo: 'numero', rotulo: 'tatuagem' },
   ],
   pesagem: [{ campo: 'pesoKg', rotulo: 'peso' }],
   venda: [
@@ -30,6 +31,16 @@ const CAMPOS_RECOMENDADOS: Record<TipoRegistro, { campo: string; rotulo: string 
 
 export function numeroValido(numero: string | undefined | null): boolean {
   return !!numero && numero.trim().length > 0
+}
+
+export function podeSalvarNascimento({
+  numero,
+  sexo,
+}: {
+  numero?: string
+  sexo?: 'M' | 'F'
+}): boolean {
+  return numeroValido(numero) || sexo === 'F'
 }
 
 /**

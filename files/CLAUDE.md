@@ -118,8 +118,10 @@ parar de funcionar offline.
 - O bezerro é vendido ao atingir **cerca de 180 kg (6 arrobas)**, não por
   idade fixa. A projeção de venda é por peso, calculada pelo ganho de peso por
   dia. Isso substitui o método antigo de somar 7 meses à data de nascimento.
-- A fêmea (bezerra) recebe **um número definitivo já ao nascer** — a tatuagem
-  é o número dela para sempre, não muda quando ela vira novilha.
+- A fêmea (bezerra) recebe **um número definitivo** — a tatuagem é o número
+  dela para sempre e não muda quando ela vira novilha. O preenchimento da
+  tatuagem no nascimento é **opcional** (pode ficar em branco e ser
+  completado depois na ficha do animal).
 - O macho (bezerro) fica com o número da mãe, porque é vendido logo após o
   desmame, antes dos 8 meses.
 - A transição de categoria de bezerra para novilha, aos 8 meses, é

@@ -12,7 +12,7 @@ import { Botao } from '../componentes/Botao'
 import { Pendencias } from '../componentes/Pendencias'
 import { HistoricoSessao } from '../componentes/HistoricoSessao'
 import { desfazerUltimoLancamento, registrarNascimento } from '../repositorio'
-import { listarPendencias } from '../validacao/regras'
+import { listarPendencias, podeSalvarNascimento } from '../validacao/regras'
 import { useConfirmacao } from '../componentes/ConfirmacaoContexto'
 import type { ResultadoBusca } from '../dominio/identificacao'
 import type { ItemHistoricoSessao } from '../utilitarios/navegacao'
@@ -32,8 +32,9 @@ export function Nascimento() {
   const [historico, setHistorico] = useState<ItemHistoricoSessao[]>([])
 
   // O bezerro (macho) herda o número da mãe, pois é vendido logo após o
-  // desmame. A bezerra recebe número definitivo próprio (a tatuagem já é o
-  // número dela para sempre), então nunca é preenchido automaticamente.
+  // desmame. A bezerra recebe número definitivo próprio (a tatuagem pode ser
+  // opcional ao nascer e preenchida depois na ficha), então nunca é preenchido
+  // automaticamente a partir da mãe.
   function aoSelecionarMae(resultado: ResultadoBusca) {
     setMae(resultado)
     if (sexo === 'M' && (!numero.trim() || numeroAutoPreenchido)) {
@@ -58,15 +59,20 @@ export function Nascimento() {
     setNumeroAutoPreenchido(false)
   }
 
-  const pendencias = listarPendencias('nascimento', { data, sexo })
+  const pendencias = listarPendencias('nascimento', {
+    data,
+    sexo,
+    numero: numero.trim(),
+  })
+  const podeSalvar = podeSalvarNascimento({ numero, sexo })
 
   async function aoSalvar(e?: FormEvent) {
     e?.preventDefault()
-    if (!numero.trim() || salvando) return
+    if (!podeSalvar || salvando) return
     setSalvando(true)
     const numeroLimpo = numero.trim()
     const id = await registrarNascimento({
-      numero: numeroLimpo,
+      numero: numeroLimpo || undefined,
       maeId: mae?.animal.id,
       sexo,
       data,
@@ -75,17 +81,29 @@ export function Nascimento() {
     })
     setSalvando(false)
     window.dispatchEvent(new Event('controle-de-cria:dados-alterados'))
-    mostrar(`Nascimento do bezerro ${numeroLimpo} salvo!`, { podeDesfazer: true })
+
+    const mensagemSalvo = numeroLimpo
+      ? `Nascimento do bezerro ${numeroLimpo} salvo!`
+      : sexo === 'F'
+        ? 'Nascimento da bezerra (sem tatuagem) salvo!'
+        : 'Nascimento salvo!'
+    mostrar(mensagemSalvo, { podeDesfazer: true })
 
     const detalhes: string[] = []
     detalhes.push(sexo === 'M' ? 'Macho' : sexo === 'F' ? 'Fêmea' : 'Sexo não informado')
     if (mae) detalhes.push(`mãe ${mae.identificacaoCorrespondente.numero}`)
     if (peso != null) detalhes.push(`${peso} kg`)
 
+    const tituloHistorico = numeroLimpo
+      ? `Nascimento · ${numeroLimpo}`
+      : sexo === 'F'
+        ? 'Nascimento · bezerra sem tatuagem'
+        : 'Nascimento · sem número'
+
     setHistorico((atual) => [
       {
         chave: `nasc-${id}-${Date.now()}`,
-        titulo: `Nascimento · ${numeroLimpo}`,
+        titulo: tituloHistorico,
         detalhe: detalhes.join(' · '),
         data,
         rota: `/animais/${id}`,
@@ -127,14 +145,17 @@ export function Nascimento() {
               filtro={(r) => r.animal.categoria === 'vaca' || r.animal.categoria === 'novilha'}
               autoFoco={chaveReset > 0}
             />
+            <SeletorSexo valor={sexo} aoAlterar={aoAlterarSexo} />
             <CampoTexto
-              rotulo="Número (tatuagem)"
+              rotulo={sexo === 'F' ? 'Tatuagem (opcional)' : 'Número (tatuagem)'}
               valor={numero}
               aoAlterar={aoAlterarNumero}
-              obrigatorio
+              obrigatorio={sexo !== 'F'}
               numerico
+              placeholder={
+                sexo === 'F' ? 'Pode deixar em branco e preencher depois na ficha' : undefined
+              }
             />
-            <SeletorSexo valor={sexo} aoAlterar={aoAlterarSexo} />
             <CampoData rotulo="Data do nascimento" valor={data} aoAlterar={setData} />
             <CampoNumero
               rotulo="Peso ao nascer (opcional)"
@@ -149,7 +170,7 @@ export function Nascimento() {
               placeholder="Opcional"
             />
             <Pendencias itens={pendencias} />
-            <Botao type="submit" disabled={!numero.trim() || salvando}>
+            <Botao type="submit" disabled={!podeSalvar || salvando}>
               {salvando ? 'Salvando…' : 'Salvar e lançar próximo'}
             </Botao>
           </form>

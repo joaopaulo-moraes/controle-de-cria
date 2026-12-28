@@ -405,7 +405,7 @@ export async function cadastrarAnimal(dados: DadosCadastroAnimal): Promise<numbe
 // ---------------------------------------------------------------------------
 
 export interface DadosNascimento {
-  numero: string
+  numero?: string
   maeId?: number
   sexo?: Sexo
   data?: string
@@ -422,6 +422,7 @@ export async function registrarNascimento(dados: DadosNascimento): Promise<numbe
     db.ultimaAcao,
     async () => {
       const timestamp = agora()
+      const numeroLimpo = dados.numero?.trim() ?? ''
       const categoria: Categoria | undefined =
         dados.sexo === 'M' ? 'bezerro' : dados.sexo === 'F' ? 'bezerra' : undefined
 
@@ -437,14 +438,17 @@ export async function registrarNascimento(dados: DadosNascimento): Promise<numbe
         atualizadoEm: timestamp,
       })
 
-      const identificacaoId = await db.identificacoes.add({
-        animalId,
-        numero: dados.numero.trim(),
-        tipo: 'tatuagem',
-        dataInicio: dados.data,
-        ativa: true,
-        criadoEm: timestamp,
-      })
+      let identificacaoId: number | undefined
+      if (numeroLimpo.length > 0) {
+        identificacaoId = await db.identificacoes.add({
+          animalId,
+          numero: numeroLimpo,
+          tipo: 'tatuagem',
+          dataInicio: dados.data,
+          ativa: true,
+          criadoEm: timestamp,
+        })
+      }
 
       let pesagemId: number | undefined
       if (dados.pesoKg != null) {
@@ -457,10 +461,16 @@ export async function registrarNascimento(dados: DadosNascimento): Promise<numbe
         })
       }
 
+      const descricao = numeroLimpo
+        ? `Nascimento do bezerro ${numeroLimpo}`
+        : dados.sexo === 'F'
+          ? 'Nascimento de bezerra sem tatuagem'
+          : 'Nascimento de bezerro sem número'
+
       await registrarUltimaAcao(
         'nascimento',
         { animalId, identificacaoId, pesagemId },
-        `Nascimento do bezerro ${dados.numero.trim()}`,
+        descricao,
       )
 
       return animalId
@@ -824,10 +834,10 @@ export async function desfazerUltimoLancamento(): Promise<boolean> {
         case 'nascimento': {
           const { animalId, identificacaoId, pesagemId } = payload as {
             animalId: number
-            identificacaoId: number
+            identificacaoId?: number
             pesagemId?: number
           }
-          await db.identificacoes.delete(identificacaoId)
+          if (identificacaoId != null) await db.identificacoes.delete(identificacaoId)
           if (pesagemId != null) await db.pesagens.delete(pesagemId)
           await db.animais.delete(animalId)
           break
