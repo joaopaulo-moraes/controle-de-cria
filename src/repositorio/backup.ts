@@ -1,5 +1,7 @@
 import Papa from 'papaparse'
 import { db } from '../db'
+import { salvarAgoraNoDisco } from '../db/sincronizacaoDisco'
+import { estaNoDesktop } from '../desktop/ambiente'
 import {
   interpretarBackupJson,
   VERSAO_BACKUP,
@@ -93,6 +95,10 @@ export async function restaurarBackupCompleto(conteudoJson: string): Promise<voi
       ])
     },
   )
+
+  if (estaNoDesktop()) {
+    await salvarAgoraNoDisco(true)
+  }
 }
 
 export interface CsvsExportados {

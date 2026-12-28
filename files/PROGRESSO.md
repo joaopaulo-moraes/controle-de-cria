@@ -520,3 +520,46 @@ tela (formulários, ficha do animal, números) agora aproveita telas largas:
    remoção confirmada de uma pesagem/venda.
 6. Em *Cópia de segurança*, baixe a cópia completa `.json` (agora v2 com
    despesas) e as planilhas CSV (agora com `despesas-*.csv`).
+
+### Etapa 3 — Programa instalável Windows 11 (Tauri v2), arquivo real e botão "Atualizar agora"
+- [x] Concluída em 2026-12-28 (Release `v1.0.0`)
+
+#### O que foi feito
+- **Aplicativo instalável Tauri v2 para Windows 11 (64 bits)** (também
+  compatível com Windows 10), com instalador NSIS em português e ícone gerado
+  da logo da fazenda (`src-tauri/icons/`).
+- **Gravação exclusiva em arquivo real no disco** (`src-tauri/src/armazenamento.rs`
+  e `src/db/sincronizacaoDisco.ts`): no programa instalado, a fonte oficial da
+  verdade é `Documentos\Controle de Cria\dados-fazenda.json`, com gravação
+  atômica (arquivo temporário + `sync_all` + preservação de
+  `dados-fazenda.anterior.json` para recuperação automática se o arquivo
+  principal for corrompido).
+- **Cópia automática silenciosa (OneDrive / Google Drive)**: mantém cópias
+  diárias internas em `Documentos\Controle de Cria\backups\` (últimos 20 dias)
+  e, ao escolher uma pasta do OneDrive/Google Drive (detecção automática de
+  1 clique ou seletor nativo), grava lá sozinho ao salvar alterações e ao
+  fechar a janela.
+- **Diálogos nativos do Windows** na tela *Cópia de segurança*: salvar cópia
+  completa em pen drive, restaurar backup `.json`, abrir pasta dos dados e
+  exportar as 5 planilhas CSV já com BOM UTF-8 (acentos corretos no Excel).
+- **Botão "Atualizar agora" dentro do próprio programa**
+  (`BarraAtualizacao.tsx` + `tauri-plugin-updater` + `tauri-plugin-process`):
+  verifica silenciosamente o `latest.json` no GitHub Releases; se houver
+  internet e versão nova assinada, mostra a barra discreta no topo para
+  atualizar sem perder nenhum dado em `Documentos`.
+- **Service Worker (PWA) desativado apenas no build Tauri**, continuando ativo
+  no site do GitHub Pages.
+- **GitHub Action `.github/workflows/release-windows.yml`**: ao enviar uma tag
+  `v*`, compila o instalador `.exe`, assina os artefatos com os secrets do
+  repositório, gera `latest.json` e publica a Release automaticamente.
+
+#### Como instalar e atualizar no Windows 11
+1. Baixar o arquivo `Controle de Cria_1.0.0_x64-setup.exe` na aba **Releases**
+   do repositório no GitHub e instalar com dois cliques *(se aparecer SmartScreen,
+   clicar em **Mais informações → Executar assim mesmo**)*.
+2. Abrir **Cópia de segurança** → escolher a pasta do **OneDrive** ou
+   **Google Drive** para ativar a cópia automática.
+3. Se já houver dados lançados no site, salvar uma cópia `.json` no site e
+   restaurar uma única vez no programa instalado.
+4. Nas próximas versões, basta clicar em **Atualizar agora** quando a barra
+   verde aparecer no topo do programa.

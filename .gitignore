@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# compilação local do Tauri
+src-tauri/target
+src-tauri/gen
+
 # capturas de tela geradas ao rodar a skill de teste do app
 .claude/skills/run-controle-de-cria/screenshots/*.png
 

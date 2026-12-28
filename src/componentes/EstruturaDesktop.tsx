@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { obterConfiguracoes } from '../repositorio'
+import { estaNoDesktop } from '../desktop/ambiente'
+import { obterStatusDesktop } from '../desktop/armazenamento'
 import { MarcaDaguaLogo } from './MarcaDaguaLogo'
+import { BarraAtualizacao } from './BarraAtualizacao'
 
 const QUINZE_DIAS_EM_MS = 15 * 24 * 60 * 60 * 1000
 
@@ -173,9 +176,15 @@ export function EstruturaDesktop() {
   useEffect(() => {
     let ativo = true
     async function conferirBackup() {
-      const config = await obterConfiguracoes()
+      const [config, statusDesktop] = await Promise.all([
+        obterConfiguracoes(),
+        estaNoDesktop() ? obterStatusDesktop().catch(() => null) : Promise.resolve(null),
+      ])
       if (!ativo) return
-      const ultimo = config.ultimoBackupEm
+      const ultimo = Math.max(
+        config.ultimoBackupEm ?? 0,
+        statusDesktop?.ultimoBackupAutomaticoEm ?? 0,
+      )
       setBackupPendente(!ultimo || Date.now() - ultimo > QUINZE_DIAS_EM_MS)
     }
     conferirBackup()
@@ -304,6 +313,7 @@ export function EstruturaDesktop() {
 
       <main className="relative min-w-0 flex-1">
         <MarcaDaguaLogo />
+        <BarraAtualizacao />
         <Outlet />
       </main>
     </div>

@@ -16,6 +16,8 @@ import {
   corrigirBezerrosHistoricosSemNumero,
   type LancamentoRecente,
 } from '../repositorio'
+import { estaNoDesktop } from '../desktop/ambiente'
+import { obterStatusDesktop } from '../desktop/armazenamento'
 import type { ResumoRebanho } from '../dominio/rebanho'
 import { parseDataSegura } from '../utilitarios/datas'
 
@@ -36,14 +38,18 @@ export function TelaInicial() {
   const [ultimos, setUltimos] = useState<LancamentoRecente[]>([])
 
   async function carregar() {
-    const [ultima, config, resumoAtual, lancamentos] = await Promise.all([
+    const [ultima, config, resumoAtual, lancamentos, statusDesktop] = await Promise.all([
       obterUltimaAcao(),
       obterConfiguracoes(),
       obterResumoRebanho(),
       listarUltimosLancamentos(6),
+      estaNoDesktop() ? obterStatusDesktop().catch(() => null) : Promise.resolve(null),
     ])
     setUltimaAcaoDescricao(ultima?.descricao ?? null)
-    const ultimoBackup = config.ultimoBackupEm
+    const ultimoBackup = Math.max(
+      config.ultimoBackupEm ?? 0,
+      statusDesktop?.ultimoBackupAutomaticoEm ?? 0,
+    )
     setAvisoBackup(!ultimoBackup || Date.now() - ultimoBackup > QUINZE_DIAS_EM_MS)
     setResumo(resumoAtual)
     setUltimos(lancamentos)
