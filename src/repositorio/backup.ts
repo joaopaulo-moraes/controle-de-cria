@@ -1,41 +1,34 @@
 import Papa from 'papaparse'
 import { db } from '../db'
-import type {
-  Animal,
-  Configuracoes,
-  Identificacao,
-  MudancaCategoria,
-  Morte,
-  Pesagem,
-  Venda,
-} from '../db'
+import {
+  interpretarBackupJson,
+  VERSAO_BACKUP,
+  type ArquivoBackup,
+} from '../dominio/backupDados'
 import { salvarConfiguracoes } from './index'
 
-const VERSAO_BACKUP = 1
-
-interface ArquivoBackup {
-  versao: number
-  exportadoEm: number
-  animais: Animal[]
-  identificacoes: Identificacao[]
-  pesagens: Pesagem[]
-  vendas: Venda[]
-  mortes: Morte[]
-  mudancasCategoria: MudancaCategoria[]
-  configuracoes: Configuracoes[]
-}
-
 export async function gerarBackupCompleto(): Promise<string> {
-  const [animais, identificacoes, pesagens, vendas, mortes, mudancasCategoria, configuracoes] =
-    await Promise.all([
-      db.animais.toArray(),
-      db.identificacoes.toArray(),
-      db.pesagens.toArray(),
-      db.vendas.toArray(),
-      db.mortes.toArray(),
-      db.mudancasCategoria.toArray(),
-      db.configuracoes.toArray(),
-    ])
+  const [
+    animais,
+    identificacoes,
+    pesagens,
+    vendas,
+    mortes,
+    mudancasCategoria,
+    configuracoes,
+    itensDespesa,
+    despesas,
+  ] = await Promise.all([
+    db.animais.toArray(),
+    db.identificacoes.toArray(),
+    db.pesagens.toArray(),
+    db.vendas.toArray(),
+    db.mortes.toArray(),
+    db.mudancasCategoria.toArray(),
+    db.configuracoes.toArray(),
+    db.itensDespesa.toArray(),
+    db.despesas.toArray(),
+  ])
 
   const arquivo: ArquivoBackup = {
     versao: VERSAO_BACKUP,
@@ -47,6 +40,8 @@ export async function gerarBackupCompleto(): Promise<string> {
     mortes,
     mudancasCategoria,
     configuracoes,
+    itensDespesa,
+    despesas,
   }
 
   await salvarConfiguracoes({ ultimoBackupEm: Date.now() })
@@ -55,11 +50,7 @@ export async function gerarBackupCompleto(): Promise<string> {
 }
 
 export async function restaurarBackupCompleto(conteudoJson: string): Promise<void> {
-  const arquivo = JSON.parse(conteudoJson) as Partial<ArquivoBackup>
-
-  if (!arquivo || typeof arquivo.versao !== 'number' || !Array.isArray(arquivo.animais)) {
-    throw new Error('Esse arquivo não parece ser um backup do Controle de Cria.')
-  }
+  const arquivo = interpretarBackupJson(conteudoJson)
 
   await db.transaction(
     'rw',
@@ -71,6 +62,8 @@ export async function restaurarBackupCompleto(conteudoJson: string): Promise<voi
       db.mortes,
       db.mudancasCategoria,
       db.configuracoes,
+      db.itensDespesa,
+      db.despesas,
       db.ultimaAcao,
     ],
     async () => {
@@ -82,17 +75,21 @@ export async function restaurarBackupCompleto(conteudoJson: string): Promise<voi
         db.mortes.clear(),
         db.mudancasCategoria.clear(),
         db.configuracoes.clear(),
+        db.itensDespesa.clear(),
+        db.despesas.clear(),
         db.ultimaAcao.clear(),
       ])
 
       await Promise.all([
-        db.animais.bulkAdd(arquivo.animais ?? []),
-        db.identificacoes.bulkAdd(arquivo.identificacoes ?? []),
-        db.pesagens.bulkAdd(arquivo.pesagens ?? []),
-        db.vendas.bulkAdd(arquivo.vendas ?? []),
-        db.mortes.bulkAdd(arquivo.mortes ?? []),
-        db.mudancasCategoria.bulkAdd(arquivo.mudancasCategoria ?? []),
-        db.configuracoes.bulkAdd(arquivo.configuracoes ?? []),
+        db.animais.bulkAdd(arquivo.animais),
+        db.identificacoes.bulkAdd(arquivo.identificacoes),
+        db.pesagens.bulkAdd(arquivo.pesagens),
+        db.vendas.bulkAdd(arquivo.vendas),
+        db.mortes.bulkAdd(arquivo.mortes),
+        db.mudancasCategoria.bulkAdd(arquivo.mudancasCategoria),
+        db.configuracoes.bulkAdd(arquivo.configuracoes),
+        db.itensDespesa.bulkAdd(arquivo.itensDespesa),
+        db.despesas.bulkAdd(arquivo.despesas),
       ])
     },
   )
@@ -103,15 +100,17 @@ export interface CsvsExportados {
   pesagens: string
   vendas: string
   mortes: string
+  despesas: string
 }
 
 export async function gerarCsvsExportacao(): Promise<CsvsExportados> {
-  const [animais, identificacoes, pesagens, vendas, mortes] = await Promise.all([
+  const [animais, identificacoes, pesagens, vendas, mortes, despesas] = await Promise.all([
     db.animais.toArray(),
     db.identificacoes.toArray(),
     db.pesagens.toArray(),
     db.vendas.toArray(),
     db.mortes.toArray(),
+    db.despesas.toArray(),
   ])
 
   const numeroAtualPorAnimal = new Map<number, string>()
@@ -161,5 +160,23 @@ export async function gerarCsvsExportacao(): Promise<CsvsExportados> {
     })),
   )
 
-  return { animais: animaisCsv, pesagens: pesagensCsv, vendas: vendasCsv, mortes: mortesCsv }
+  const despesasCsv = Papa.unparse(
+    despesas.map((d) => ({
+      data: d.data ?? '',
+      nome: d.nome,
+      categoria: d.categoria,
+      comportamento: d.comportamento,
+      valor: d.valor ?? '',
+      prazoDiluicaoAnos: d.prazoDiluicaoAnos ?? '',
+      observacoes: d.observacoes ?? '',
+    })),
+  )
+
+  return {
+    animais: animaisCsv,
+    pesagens: pesagensCsv,
+    vendas: vendasCsv,
+    mortes: mortesCsv,
+    despesas: despesasCsv,
+  }
 }

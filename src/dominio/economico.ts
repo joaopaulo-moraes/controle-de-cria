@@ -1,3 +1,5 @@
+import type { Categoria, ComportamentoDespesa } from '../db'
+
 /**
  * Divisões simples, mas sempre guardando "não disponível" (null) em vez de
  * zero ou infinito quando não há base pra dividir — uma fazenda sem matriz
@@ -59,4 +61,84 @@ export function calcularParticipacaoPorCategoria(
       percentual: (valor / total) * 100,
     }))
     .sort((a, b) => b.valor - a.valor)
+}
+
+export interface VendaParaReceita {
+  valorTotal?: number
+  categoriaAnimal?: Categoria
+  temMae?: boolean
+}
+
+export interface ResumoReceitas {
+  receitaBezerros: number
+  receitaDescarteMatrizes: number
+  receitaOutrasVendas: number
+  receitaTotal: number
+  quantidadeBezerros: number
+  quantidadeDescarteMatrizes: number
+  quantidadeOutrasVendas: number
+}
+
+/**
+ * Separa as vendas entre cria (bezerros/bezerras), descarte de matrizes
+ * (vacas/novilhas) e outras vendas, para não confundir caixa de venda de
+ * vacas com o resultado recorrente da atividade de cria.
+ */
+export function classificarReceitasVendas(vendas: VendaParaReceita[]): ResumoReceitas {
+  const resumo: ResumoReceitas = {
+    receitaBezerros: 0,
+    receitaDescarteMatrizes: 0,
+    receitaOutrasVendas: 0,
+    receitaTotal: 0,
+    quantidadeBezerros: 0,
+    quantidadeDescarteMatrizes: 0,
+    quantidadeOutrasVendas: 0,
+  }
+
+  for (const venda of vendas) {
+    const valor = venda.valorTotal ?? 0
+    if (venda.categoriaAnimal === 'vaca' || venda.categoriaAnimal === 'novilha') {
+      resumo.receitaDescarteMatrizes += valor
+      resumo.quantidadeDescarteMatrizes++
+    } else if (
+      venda.categoriaAnimal === 'bezerro' ||
+      venda.categoriaAnimal === 'bezerra' ||
+      venda.temMae
+    ) {
+      resumo.receitaBezerros += valor
+      resumo.quantidadeBezerros++
+    } else {
+      resumo.receitaOutrasVendas += valor
+      resumo.quantidadeOutrasVendas++
+    }
+    resumo.receitaTotal += valor
+  }
+
+  return resumo
+}
+
+export interface ResumoPorComportamento {
+  custeio: number
+  estrutura: number
+  investimento: number
+}
+
+export function somarDespesasPorComportamento(
+  despesas: { comportamento: ComportamentoDespesa; valor?: number }[],
+): ResumoPorComportamento {
+  const resumo: ResumoPorComportamento = {
+    custeio: 0,
+    estrutura: 0,
+    investimento: 0,
+  }
+
+  for (const despesa of despesas) {
+    resumo[despesa.comportamento] += despesa.valor ?? 0
+  }
+
+  return resumo
+}
+
+export function calcularSaldo(receita: number, despesa: number): number {
+  return receita - despesa
 }

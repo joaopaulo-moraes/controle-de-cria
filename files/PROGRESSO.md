@@ -469,9 +469,54 @@ tela (formulários, ficha do animal, números) agora aproveita telas largas:
    continuam visíveis numa barra superior, sem menu escondido.
 
 #### Próximas etapas planejadas
-- **Etapa 2**: fluxo "do caderno para o computador" (lançamento em sequência
-  pelo teclado mantendo a data, histórico da sessão, consulta/edição de
-  despesas lançadas e backup incluindo despesas e itens).
 - **Etapa 3**: empacotamento em programa instalável **Windows 10** com
   **Tauri**, dados gravados em arquivo local no disco e cópia automática
   silenciosa (podendo apontar para Google Drive ou OneDrive).
+
+### Etapa 2 — Fluxo "do caderno para o computador", extrato de despesas e backup completo
+- [x] Concluída em 2026-12-28
+
+#### O que foi feito
+- **Lançamento em sequência pelo teclado** nas 5 telas de entrada (*Nasceu um
+  bezerro*, *Pesar*, *Vendeu*, *Morreu* e *Lançar despesa*): formulário em 2
+  colunas com o cartão **Lançados agora** (`HistoricoSessao.tsx`) à direita,
+  botão *Desfazer último* e link para abrir a ficha; mantém a última data
+  digitada (e preço/comprador em *Vendeu*) sem voltar para o início.
+- **Desfazer também funciona para despesas** (`registrarDespesa` grava
+  `ultimaAcao` e `desfazerUltimoLancamento` apaga a despesa).
+- **Backup completo v2 (`src/dominio/backupDados.ts` + `backup.ts`)**: passa a
+  salvar e restaurar **despesas e classificações de itens**, mantendo
+  compatibilidade com backups v1 antigos. Exportação CSV agora inclui
+  `despesas-AAAA-MM-DD.csv`.
+- **Extrato editável de despesas (`/financeiro/lista`, aba *Despesas lançadas*)**:
+  filtros por ano, categoria (destacando *Outros*) e busca por texto, total
+  filtrado, edição inline e remoção com confirmação.
+- **Resultado do ano e gasto por tipo em *Números do dinheiro***: separa
+  **receita de bezerros** de **descarte de vacas/novilhas**, exibe **Saldo
+  total** e **Saldo só da cria (bezerros − despesa pecuária)**, além do resumo
+  por **Custeio / Estrutura / Investimento**. O aviso de *Outros > 10%* leva
+  direto para o extrato filtrado.
+- **Orientação sobre vacinas**: explícito na ajuda de despesas que vacinas de
+  bezerros e vacas, vermífugos, remédios e spray prata entram sempre em
+  **Sanidade** (sem relação com reprodução).
+- **Espaço reservado para IATF (`/numeros/monta`, aba *Estação de monta*)**:
+  avisa que a IATF ainda não está ativa e mostra 3 números da base atual
+  (matrizes ativas, com intervalo entre partos e bezerros machos pesados).
+- **Edição completa na Ficha do animal**: botão *Corrigir dados* (número,
+  categoria, sexo, nascimento e mãe) e remoção confirmada de pesagens, vendas
+  e mortes (voltando a situação para *Ativo* se era a única venda/morte).
+
+#### Como testar
+1. Em *Nasceu um bezerro*, *Pesar*, *Vendeu*, *Morreu* ou *Lançar despesa*:
+   faça dois lançamentos seguidos e confirme que a tela não volta ao início,
+   mantém a data e atualiza o cartão **Lançados agora** (com *Desfazer último*).
+2. Em *Despesas e custos → Números do dinheiro*, confira os cartões **Resultado
+   do ano** (separando bezerros de descarte de vacas) e **Gasto por tipo**.
+3. Em *Despesas e custos → Despesas lançadas*, filtre por ano/categoria/busca,
+   edite uma despesa e teste a confirmação de remoção.
+4. Em *Os números → Estação de monta*, confira o espaço reservado para IATF e
+   os números da base atual.
+5. Abra a **Ficha do animal**, clique em *Corrigir dados* e teste também a
+   remoção confirmada de uma pesagem/venda.
+6. Em *Cópia de segurança*, baixe a cópia completa `.json` (agora v2 com
+   despesas) e as planilhas CSV (agora com `despesas-*.csv`).

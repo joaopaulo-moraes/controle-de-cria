@@ -709,6 +709,85 @@ export async function atualizarAnimal(id: number, alteracoes: Partial<Animal>): 
   await db.animais.update(id, { ...alteracoes, atualizadoEm: agora() })
 }
 
+export async function atualizarFichaAnimal(
+  animalId: number,
+  dados: {
+    numero?: string
+    categoria?: Categoria
+    sexo?: Sexo
+    dataNascimento?: string
+    maeId?: number | null
+  },
+): Promise<void> {
+  await db.transaction('rw', db.animais, db.identificacoes, async () => {
+    const timestamp = agora()
+    const alteracoes: Partial<Animal> = { atualizadoEm: timestamp }
+    if ('categoria' in dados) alteracoes.categoria = dados.categoria
+    if ('sexo' in dados) alteracoes.sexo = dados.sexo
+    if ('dataNascimento' in dados) alteracoes.dataNascimento = dados.dataNascimento
+    if ('maeId' in dados) alteracoes.maeId = dados.maeId === null ? undefined : dados.maeId
+
+    await db.animais.update(animalId, alteracoes)
+
+    const numeroLimpo = dados.numero?.trim()
+    if (numeroLimpo) {
+      const identificacoes = await db.identificacoes.where('animalId').equals(animalId).toArray()
+      const ordenada = [...identificacoes].sort((a, b) =>
+        (a.dataInicio ?? '').localeCompare(b.dataInicio ?? ''),
+      )
+      const ativa = [...ordenada].reverse().find((i) => i.ativa) ?? ordenada[ordenada.length - 1]
+      if (ativa?.id != null) {
+        await db.identificacoes.update(ativa.id, { numero: numeroLimpo })
+      } else {
+        const tipo =
+          dados.categoria === 'novilha' || dados.categoria === 'vaca' || dados.categoria === 'touro'
+            ? 'numero_proprio'
+            : 'tatuagem'
+        await db.identificacoes.add({
+          animalId,
+          numero: numeroLimpo,
+          tipo,
+          dataInicio: dados.dataNascimento,
+          ativa: true,
+          criadoEm: timestamp,
+        })
+      }
+    }
+  })
+}
+
+export async function removerPesagem(pesagemId: number): Promise<void> {
+  await db.pesagens.delete(pesagemId)
+}
+
+export async function removerVenda(vendaId: number): Promise<void> {
+  await db.transaction('rw', db.vendas, db.animais, async () => {
+    const venda = await db.vendas.get(vendaId)
+    if (!venda) return
+    await db.vendas.delete(vendaId)
+
+    const restantes = await db.vendas.where('animalId').equals(venda.animalId).count()
+    const animal = await db.animais.get(venda.animalId)
+    if (restantes === 0 && animal?.situacao === 'vendido') {
+      await db.animais.update(venda.animalId, { situacao: 'ativo', atualizadoEm: agora() })
+    }
+  })
+}
+
+export async function removerMorte(morteId: number): Promise<void> {
+  await db.transaction('rw', db.mortes, db.animais, async () => {
+    const morte = await db.mortes.get(morteId)
+    if (!morte) return
+    await db.mortes.delete(morteId)
+
+    const restantes = await db.mortes.where('animalId').equals(morte.animalId).count()
+    const animal = await db.animais.get(morte.animalId)
+    if (restantes === 0 && animal?.situacao === 'morto') {
+      await db.animais.update(morte.animalId, { situacao: 'ativo', atualizadoEm: agora() })
+    }
+  })
+}
+
 // ---------------------------------------------------------------------------
 // Desfazer último lançamento
 // ---------------------------------------------------------------------------
@@ -721,7 +800,16 @@ export async function desfazerUltimoLancamento(): Promise<boolean> {
 
   await db.transaction(
     'rw',
-    [db.animais, db.identificacoes, db.pesagens, db.vendas, db.mortes, db.mudancasCategoria, db.ultimaAcao],
+    [
+      db.animais,
+      db.identificacoes,
+      db.pesagens,
+      db.vendas,
+      db.mortes,
+      db.mudancasCategoria,
+      db.despesas,
+      db.ultimaAcao,
+    ],
     async () => {
       switch (ultima.tipo) {
         case 'cadastro_animal': {
@@ -770,6 +858,11 @@ export async function desfazerUltimoLancamento(): Promise<boolean> {
           }
           await db.mortes.delete(morteId)
           await db.animais.update(animalId, { situacao: situacaoAnterior, atualizadoEm: agora() })
+          break
+        }
+        case 'despesa': {
+          const { despesaId } = payload as { despesaId: number }
+          await db.despesas.delete(despesaId)
           break
         }
       }

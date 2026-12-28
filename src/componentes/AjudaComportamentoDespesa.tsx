@@ -61,6 +61,16 @@ export function AjudaComportamentoDespesa() {
               É uma coisa nova que vai ficar valendo por anos? → <b>Investimento</b>.
             </p>
           </div>
+
+          <div className="border-t border-borda pt-3">
+            <p className="text-base font-semibold text-marrom-escuro">Sobre vacinas e remédios:</p>
+            <p className="mt-1 text-base text-texto-suave">
+              Vacinas de bezerros e vacas, vermífugos, remédios e spray prata entram sempre em{' '}
+              <b className="text-texto">Sanidade</b> (sem relação com reprodução). Use{' '}
+              <b className="text-texto">Reprodução</b> apenas para gastos diretos com touros
+              reprodutores ou inseminação/IATF no futuro.
+            </p>
+          </div>
         </Cartao>
       )}
     </div>

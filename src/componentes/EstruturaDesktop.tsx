@@ -136,7 +136,11 @@ const ITENS_ACOMPANHAMENTO: ItemMenu[] = [
     rotulo: 'Os números',
     para: '/numeros',
     icone: <IconeNumeros />,
-    ativo: (p) => p === '/numeros' || p === '/numeros/detalhado' || p === '/descarte',
+    ativo: (p) =>
+      p === '/numeros' ||
+      p === '/numeros/detalhado' ||
+      p === '/descarte' ||
+      p === '/numeros/monta',
   },
   {
     rotulo: 'Despesas e custos',

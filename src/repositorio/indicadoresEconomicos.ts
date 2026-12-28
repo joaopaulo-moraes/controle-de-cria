@@ -7,13 +7,24 @@ import {
   calcularCustoPorMatriz,
   calcularParticipacaoPorCategoria,
   calcularPrecoMedioRecebidoPorArroba,
+  calcularSaldo,
+  classificarReceitasVendas,
+  somarDespesasPorComportamento,
   type ParticipacaoCategoria,
+  type ResumoPorComportamento,
 } from '../dominio/economico'
 
 export interface IndicadoresEconomicos {
   anoAtual: number
   despesaPecuariaTotal: number
   despesaNaoPecuariaTotal: number
+  despesasPorComportamento: ResumoPorComportamento
+  receitaBezerros: number
+  receitaDescarteMatrizes: number
+  receitaOutrasVendas: number
+  receitaTotal: number
+  saldoTotal: number
+  saldoApenasCria: number
   custoPorMatriz: number | null
   custoPorBezerroVendido: number | null
   custoPorArroba: number | null
@@ -22,6 +33,7 @@ export interface IndicadoresEconomicos {
   percentualOutros: number
   avisoOutrosAlto: boolean
   totalBezerrosVendidos: number
+  totalDescarteMatrizesVendidas: number
   totalArrobasVendidas: number
   totalMatrizesAtivas: number
 }
@@ -43,17 +55,16 @@ export async function obterIndicadoresEconomicos(
   ])
 
   const despesasDoAno = despesasTodas.filter((d) => d.data && ano(d.data) === anoReferencia)
+  const despesasPecuarias = despesasDoAno.filter((d) => d.categoria !== 'nao_pecuaria')
 
-  const despesaPecuariaTotal = despesasDoAno
-    .filter((d) => d.categoria !== 'nao_pecuaria')
-    .reduce((soma, d) => soma + (d.valor ?? 0), 0)
+  const despesaPecuariaTotal = despesasPecuarias.reduce((soma, d) => soma + (d.valor ?? 0), 0)
   const despesaNaoPecuariaTotal = despesasDoAno
     .filter((d) => d.categoria === 'nao_pecuaria')
     .reduce((soma, d) => soma + (d.valor ?? 0), 0)
+  const despesasPorComportamento = somarDespesasPorComportamento(despesasPecuarias)
 
   const valoresPorCategoria: Record<string, number> = {}
-  for (const d of despesasDoAno) {
-    if (d.categoria === 'nao_pecuaria') continue
+  for (const d of despesasPecuarias) {
     valoresPorCategoria[d.categoria] = (valoresPorCategoria[d.categoria] ?? 0) + (d.valor ?? 0)
   }
   const participacaoPorCategoria = calcularParticipacaoPorCategoria(
@@ -65,8 +76,17 @@ export async function obterIndicadoresEconomicos(
 
   const animaisPorId = new Map(animais.map((a) => [a.id, a]))
   const vendasDoAno = vendas.filter((v) => v.data && ano(v.data) === anoReferencia)
-  const vendasDeCrias = vendasDoAno.filter((v) => animaisPorId.get(v.animalId)?.maeId != null)
-  const totalBezerrosVendidos = vendasDeCrias.length
+  const resumoReceitas = classificarReceitasVendas(
+    vendasDoAno.map((v) => {
+      const animal = animaisPorId.get(v.animalId)
+      return {
+        valorTotal: v.valorTotal,
+        categoriaAnimal: animal?.categoria,
+        temMae: animal?.maeId != null,
+      }
+    }),
+  )
+  const totalBezerrosVendidos = resumoReceitas.quantidadeBezerros
   const totalArrobasVendidas = vendasDoAno.reduce((soma, v) => soma + (v.arrobas ?? 0), 0)
   const valorTotalRecebido = vendasDoAno.reduce((soma, v) => soma + (v.valorTotal ?? 0), 0)
 
@@ -76,17 +96,31 @@ export async function obterIndicadoresEconomicos(
 
   const matrizes = animais.filter((a) => a.categoria === 'vaca' || a.categoria === 'novilha')
   const periodosMatrizes: PeriodoAtividade[] = matrizes.map((m) => ({
-    entrada: m.dataNascimento ?? (m.anoNascimentoAproximado ? `${m.anoNascimentoAproximado}-01-01` : undefined),
+    entrada:
+      m.dataNascimento ??
+      (m.anoNascimentoAproximado ? `${m.anoNascimentoAproximado}-01-01` : undefined),
     saida: dataSaidaPorAnimal.get(m.id),
   }))
-  const totalMatrizesAtivas = periodosMatrizes.filter((p) => estavaAtivaNoAno(p, anoReferencia)).length
+  const totalMatrizesAtivas = periodosMatrizes.filter((p) =>
+    estavaAtivaNoAno(p, anoReferencia),
+  ).length
 
   return {
     anoAtual: anoReferencia,
     despesaPecuariaTotal,
     despesaNaoPecuariaTotal,
+    despesasPorComportamento,
+    receitaBezerros: resumoReceitas.receitaBezerros,
+    receitaDescarteMatrizes: resumoReceitas.receitaDescarteMatrizes,
+    receitaOutrasVendas: resumoReceitas.receitaOutrasVendas,
+    receitaTotal: resumoReceitas.receitaTotal,
+    saldoTotal: calcularSaldo(resumoReceitas.receitaTotal, despesaPecuariaTotal),
+    saldoApenasCria: calcularSaldo(resumoReceitas.receitaBezerros, despesaPecuariaTotal),
     custoPorMatriz: calcularCustoPorMatriz(despesaPecuariaTotal, totalMatrizesAtivas),
-    custoPorBezerroVendido: calcularCustoPorBezerroVendido(despesaPecuariaTotal, totalBezerrosVendidos),
+    custoPorBezerroVendido: calcularCustoPorBezerroVendido(
+      despesaPecuariaTotal,
+      totalBezerrosVendidos,
+    ),
     custoPorArroba: calcularCustoPorArroba(despesaPecuariaTotal, totalArrobasVendidas),
     precoMedioRecebidoPorArroba: calcularPrecoMedioRecebidoPorArroba(
       valorTotalRecebido,
@@ -96,6 +130,7 @@ export async function obterIndicadoresEconomicos(
     percentualOutros,
     avisoOutrosAlto: percentualOutros > LIMITE_AVISO_OUTROS_PCT,
     totalBezerrosVendidos,
+    totalDescarteMatrizesVendidas: resumoReceitas.quantidadeDescarteMatrizes,
     totalArrobasVendidas,
     totalMatrizesAtivas,
   }

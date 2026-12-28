@@ -133,6 +133,10 @@ parar de funcionar offline.
   obtidos por divisão sobre o total.
 - Não há diagnóstico de gestação. A taxa de prenhez fica prevista na estrutura
   mas aparece como não disponível.
+- **IATF / estação de monta ainda não estão ativos**: existe apenas um espaço
+  reservado em `/numeros/monta` para quando a gestão do dia a dia estiver firme.
+- **Todas as vacinas são para bezerros ou vacas, sem relação com reprodução**:
+  classificar sempre em **Sanidade**, nunca em **Reprodução**.
 
 ---
 

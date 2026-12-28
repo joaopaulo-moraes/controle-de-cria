@@ -79,7 +79,7 @@ export interface DadosDespesa {
  * cadastro antes de lançar.
  */
 export async function registrarDespesa(dados: DadosDespesa): Promise<number> {
-  return db.transaction('rw', db.itensDespesa, db.despesas, async () => {
+  return db.transaction('rw', db.itensDespesa, db.despesas, db.ultimaAcao, async () => {
     const timestamp = agora()
     let item = await obterItemDespesaPorNomeExato(dados.nome)
 
@@ -93,7 +93,7 @@ export async function registrarDespesa(dados: DadosDespesa): Promise<number> {
       item = await db.itensDespesa.get(itemId)
     }
 
-    return db.despesas.add({
+    const despesaId = await db.despesas.add({
       itemDespesaId: item?.id,
       nome: dados.nome.trim(),
       categoria: dados.categoria,
@@ -105,6 +105,16 @@ export async function registrarDespesa(dados: DadosDespesa): Promise<number> {
       criadoEm: timestamp,
       atualizadoEm: timestamp,
     })
+
+    await db.ultimaAcao.put({
+      id: 1,
+      tipo: 'despesa',
+      payload: JSON.stringify({ despesaId }),
+      descricao: `Despesa: ${dados.nome.trim()}`,
+      timestamp,
+    })
+
+    return despesaId
   })
 }
 

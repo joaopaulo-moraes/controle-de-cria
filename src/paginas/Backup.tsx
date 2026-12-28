@@ -39,6 +39,7 @@ export function Backup() {
     baixarArquivo(`pesagens-${dataHoje}.csv`, csvs.pesagens, 'text/csv')
     baixarArquivo(`vendas-${dataHoje}.csv`, csvs.vendas, 'text/csv')
     baixarArquivo(`mortes-${dataHoje}.csv`, csvs.mortes, 'text/csv')
+    baixarArquivo(`despesas-${dataHoje}.csv`, csvs.despesas, 'text/csv')
     setProcessando(false)
     mostrar('Planilhas CSV salvas no computador.')
   }
@@ -75,8 +76,9 @@ export function Backup() {
         <Cartao>
           <p className="mb-2 text-xl font-bold text-marrom-escuro">Salvar cópia completa</p>
           <p className="mb-4 text-base text-texto-suave">
-            Guarde uma cópia de tudo em arquivo no computador, pen drive ou pasta do Google Drive /
-            OneDrive para não perder nada se o computador estragar ou for trocado.
+            Guarda tudo em um único arquivo: rebanho, pesagens, vendas, mortes e{' '}
+            <b>todas as despesas e classificações</b>. Salve no computador, pen drive ou pasta do
+            Google Drive / OneDrive.
           </p>
           <Botao onClick={aoExportarBackup} disabled={processando}>
             Salvar cópia completa
@@ -138,8 +140,8 @@ export function Backup() {
         <Cartao>
           <p className="mb-2 text-xl font-bold text-marrom-escuro">Planilhas para Excel</p>
           <p className="mb-4 text-base text-texto-suave">
-            Baixa arquivos separados (animais, pesagens, vendas e mortes) para abrir em planilha
-            quando quiser conferir ou imprimir.
+            Baixa arquivos separados (animais, pesagens, vendas, mortes e despesas) para abrir em
+            planilha quando quiser conferir ou imprimir.
           </p>
           <Botao variante="secundario" onClick={aoExportarCsv} disabled={processando}>
             Exportar planilhas (CSV)

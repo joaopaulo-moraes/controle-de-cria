@@ -5,6 +5,9 @@ import {
   calcularCustoPorMatriz,
   calcularParticipacaoPorCategoria,
   calcularPrecoMedioRecebidoPorArroba,
+  calcularSaldo,
+  classificarReceitasVendas,
+  somarDespesasPorComportamento,
 } from '../economico'
 
 describe('calcularCustoPorMatriz', () => {
@@ -66,5 +69,66 @@ describe('calcularParticipacaoPorCategoria', () => {
 
   it('retorna lista vazia quando o total é zero', () => {
     expect(calcularParticipacaoPorCategoria({}, 0)).toEqual([])
+  })
+})
+
+describe('classificarReceitasVendas', () => {
+  it('separa bezerros, descarte de matrizes e outras vendas', () => {
+    const resultado = classificarReceitasVendas([
+      { valorTotal: 2000, categoriaAnimal: 'bezerro', temMae: true },
+      { valorTotal: 1800, categoriaAnimal: 'bezerra', temMae: false },
+      { valorTotal: 1500, temMae: true },
+      { valorTotal: 4500, categoriaAnimal: 'vaca', temMae: true },
+      { valorTotal: 3200, categoriaAnimal: 'novilha' },
+      { valorTotal: 5000, categoriaAnimal: 'touro' },
+      { categoriaAnimal: 'bezerro' },
+    ])
+
+    expect(resultado).toEqual({
+      receitaBezerros: 5300,
+      receitaDescarteMatrizes: 7700,
+      receitaOutrasVendas: 5000,
+      receitaTotal: 18000,
+      quantidadeBezerros: 4,
+      quantidadeDescarteMatrizes: 2,
+      quantidadeOutrasVendas: 1,
+    })
+  })
+
+  it('retorna tudo zerado quando não há vendas', () => {
+    expect(classificarReceitasVendas([])).toEqual({
+      receitaBezerros: 0,
+      receitaDescarteMatrizes: 0,
+      receitaOutrasVendas: 0,
+      receitaTotal: 0,
+      quantidadeBezerros: 0,
+      quantidadeDescarteMatrizes: 0,
+      quantidadeOutrasVendas: 0,
+    })
+  })
+})
+
+describe('somarDespesasPorComportamento', () => {
+  it('agrupa custeio, estrutura e investimento ignorando valores ausentes', () => {
+    const resultado = somarDespesasPorComportamento([
+      { comportamento: 'custeio', valor: 1000 },
+      { comportamento: 'custeio', valor: 250.5 },
+      { comportamento: 'estrutura', valor: 600 },
+      { comportamento: 'investimento', valor: 4000 },
+      { comportamento: 'investimento' },
+    ])
+
+    expect(resultado).toEqual({
+      custeio: 1250.5,
+      estrutura: 600,
+      investimento: 4000,
+    })
+  })
+})
+
+describe('calcularSaldo', () => {
+  it('calcula receita menos despesa inclusive quando negativo', () => {
+    expect(calcularSaldo(15000, 10000)).toBe(5000)
+    expect(calcularSaldo(8000, 10000)).toBe(-2000)
   })
 })

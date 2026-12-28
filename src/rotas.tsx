@@ -16,7 +16,9 @@ import { NumerosDetalhado } from './paginas/NumerosDetalhado'
 import { LancarDespesa } from './paginas/LancarDespesa'
 import { ItensDespesa } from './paginas/ItensDespesa'
 import { NumerosFinanceiros } from './paginas/NumerosFinanceiros'
+import { DespesasLancadas } from './paginas/DespesasLancadas'
 import { ImportarDespesas } from './paginas/ImportarDespesas'
+import { EstacaoMonta } from './paginas/EstacaoMonta'
 
 export function Rotas() {
   return (
@@ -36,7 +38,9 @@ export function Rotas() {
           <Route path="/numeros" element={<PainelNumeros />} />
           <Route path="/descarte" element={<ListaDescarte />} />
           <Route path="/numeros/detalhado" element={<NumerosDetalhado />} />
+          <Route path="/numeros/monta" element={<EstacaoMonta />} />
           <Route path="/financeiro" element={<LancarDespesa />} />
+          <Route path="/financeiro/lista" element={<DespesasLancadas />} />
           <Route path="/financeiro/itens" element={<ItensDespesa />} />
           <Route path="/financeiro/numeros" element={<NumerosFinanceiros />} />
           <Route path="/financeiro/importar" element={<ImportarDespesas />} />
