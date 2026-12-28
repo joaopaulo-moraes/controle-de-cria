@@ -82,14 +82,14 @@ export function NumerosFinanceiros() {
             <p className="mb-2 text-base font-medium text-texto-suave">
               Custo por arroba vs. preço recebido
             </p>
-            <div className="flex items-baseline justify-between">
-              <span className="text-3xl font-bold text-marrom-escuro">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <span className="break-words text-2xl font-bold text-marrom-escuro">
                 {dados.custoPorArroba != null ? formatarReais(dados.custoPorArroba) : 'não disponível'}
               </span>
               <span className="text-lg text-texto-suave">custo</span>
             </div>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="text-3xl font-bold text-verde-escuro">
+            <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
+              <span className="break-words text-2xl font-bold text-verde-escuro">
                 {dados.precoMedioRecebidoPorArroba != null
                   ? formatarReais(dados.precoMedioRecebidoPorArroba)
                   : 'não disponível'}

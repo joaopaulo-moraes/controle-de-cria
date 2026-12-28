@@ -128,13 +128,15 @@ export function TelaInicial() {
                 key={cartao.titulo}
                 type="button"
                 onClick={() => navigate(cartao.rota)}
-                className="cursor-pointer rounded-2xl border border-borda bg-white p-5 text-left transition-colors hover:border-marrom hover:bg-marrom-claro/40"
+                className="flex cursor-pointer flex-col justify-between rounded-2xl border border-borda bg-white p-5 text-left transition-colors hover:border-marrom hover:bg-marrom-claro/40"
               >
                 <p className="text-base font-medium text-texto-suave">{cartao.titulo}</p>
-                <p className="mt-1 text-4xl font-bold text-marrom-escuro">{cartao.valor}</p>
-                <p className="mt-2 text-sm font-semibold text-verde-escuro underline">
-                  Ver lista
-                </p>
+                <div className="mt-1">
+                  <p className="text-4xl font-bold text-marrom-escuro">{cartao.valor}</p>
+                  <p className="mt-2 text-sm font-semibold text-verde-escuro underline">
+                    Ver lista
+                  </p>
+                </div>
               </button>
             ))}
           </div>

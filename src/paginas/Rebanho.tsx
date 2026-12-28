@@ -186,8 +186,8 @@ export function Rebanho() {
             })}
           </div>
 
-          <Cartao className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-1 flex-wrap items-center gap-2">
+          <Cartao className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
                 value={busca}

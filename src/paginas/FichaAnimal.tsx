@@ -241,7 +241,12 @@ export function FichaAnimal() {
                   ? `${Math.round(desempenho.diasMediosAte180kg)} dias`
                   : 'não disponível'}
               </li>
-              <li>Arrobas produzidas este ano: {desempenho.arrobasProduzidasNoAno.toFixed(1)} @</li>
+              <li>
+                Arrobas produzidas este ano:{' '}
+                <span className="whitespace-nowrap">
+                  {desempenho.arrobasProduzidasNoAno.toFixed(1)} @
+                </span>
+              </li>
             </ul>
           </Cartao>
         )}
